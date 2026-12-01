@@ -1,0 +1,70 @@
+/* Solid brand navy so the banner image (same navy background) blends in seamlessly. */
+.header {
+  position: relative;
+  z-index: 5;
+  background: var(--color-navy);
+  border-bottom: 3px solid var(--color-gold);
+  box-shadow: 0 6px 18px -10px rgba(20, 31, 69, 0.45);
+}
+
+.header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1600px;
+  min-height: 96px;
+  margin: 0 auto;
+  padding: 12px 72px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Company banner on the left, at its natural proportions (never stretched). */
+.brand__banner {
+  display: block;
+  width: auto;
+  height: 72px;
+  max-width: 100%;
+  flex-shrink: 1;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.brand__divider {
+  width: 1px;
+  height: 44px;
+  margin: 0 12px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.brand__portal {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 1.1875rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+}
+
+.secure-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 11px 20px;
+  border: 1px solid rgba(228, 189, 86, 0.55);
+  border-radius: 999px;
+  background: rgba(228, 189, 86, 0.1);
+  color: #f0d68a;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

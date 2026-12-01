@@ -1,0 +1,390 @@
+/* ------------------------------------------------------------------
+   Laptop
+------------------------------------------------------------------ */
+@media (max-width: 1360px) {
+  .header__inner {
+    padding-inline: 40px;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 410px) minmax(0, 1fr);
+    gap: 48px;
+    padding: 40px 40px 64px;
+  }
+}
+
+@media (max-width: 1280px) {
+
+  .hero__title {
+    font-size: 3rem;
+  }
+
+  .card {
+    padding: 38px 40px 42px;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Small laptop / tablet landscape
+------------------------------------------------------------------ */
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .hero__title {
+    font-size: 2.625rem;
+  }
+
+  .hero__text {
+    font-size: 1.0625rem;
+  }
+
+  .feature__icon {
+    width: 54px;
+    height: 54px;
+  }
+
+  .hero__illustration {
+    width: 250px;
+    margin-left: 24px;
+  }
+
+  .card__icon {
+    width: 72px;
+    height: 70px;
+  }
+
+  .card__title {
+    font-size: 1.75rem;
+  }
+
+  .card__subtitle {
+    font-size: 1.0625rem;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Tablet portrait - stack the columns
+------------------------------------------------------------------ */
+@media (max-width: 920px) {
+  .header__inner {
+    min-height: 80px;
+    padding-inline: 32px;
+  }
+
+  .brand {
+    gap: 12px;
+  }
+
+  .brand__banner {
+    height: 60px;
+  }
+
+  .brand__divider,
+  .brand__portal {
+    display: none;
+  }
+
+  .secure-pill {
+    padding: 10px 16px;
+    font-size: 0.9375rem;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 760px;
+    gap: 36px;
+    padding: 36px 32px 56px;
+  }
+
+  .hero {
+    padding-top: 0;
+  }
+
+  .hero__line {
+    display: inline;
+  }
+
+  .hero__title {
+    margin-top: 20px;
+  }
+
+  .hero__text {
+    max-width: 600px;
+  }
+
+  .hero__features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+    margin-top: 28px;
+  }
+
+  .feature {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.7);
+  }
+
+  .feature__icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .feature__title {
+    font-size: 1.0625rem;
+  }
+
+  .hero__illustration {
+    display: none;
+  }
+
+  .bg-waves__right {
+    width: 46vw;
+    opacity: 0.6;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Mobile
+------------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .header__inner {
+    min-height: 64px;
+    padding: 10px 16px;
+  }
+
+  .brand {
+    gap: 10px;
+  }
+
+  .brand__banner {
+    height: 46px;
+  }
+
+  .secure-pill {
+    gap: 6px;
+    padding: 8px 12px;
+    font-size: 0.8125rem;
+  }
+
+  .secure-pill svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .layout {
+    gap: 28px;
+    padding: 28px 16px 40px;
+  }
+
+  .hero__eyebrow {
+    padding: 7px 14px;
+    font-size: 0.75rem;
+  }
+
+  .hero__title {
+    margin-top: 16px;
+    font-size: 2.125rem;
+  }
+
+  .hero__underline {
+    width: 120px;
+  }
+
+  .hero__text {
+    margin-top: 18px;
+    font-size: 1rem;
+  }
+
+  .hero__features {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  .feature {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .feature__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .feature__icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .feature__title {
+    font-size: 1rem;
+  }
+
+  .feature__text {
+    font-size: 0.875rem;
+  }
+
+  .card {
+    padding: 24px 18px 26px;
+    border-radius: 18px;
+  }
+
+  .card__header {
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .card__icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+  }
+
+  .card__icon svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .card__title {
+    font-size: 1.375rem;
+  }
+
+  .card__subtitle {
+    margin-top: 4px;
+    font-size: 0.9375rem;
+  }
+
+  .upload-form,
+  .upload-form__fields {
+    gap: 22px;
+  }
+
+  .field__label {
+    font-size: 1.0625rem;
+  }
+
+  .dropzone {
+    padding: 22px 14px;
+  }
+
+  .dropzone__icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .dropzone__title {
+    font-size: 1.0625rem;
+  }
+
+  .browse-button {
+    width: 100%;
+    max-width: 280px;
+    justify-content: center;
+    min-height: 48px;
+  }
+
+  .dropzone__meta-divider {
+    display: none;
+  }
+
+  .meta-chip {
+    font-size: 0.8125rem;
+  }
+
+  .selected-file {
+    flex-wrap: wrap;
+    padding: 14px;
+  }
+
+  .selected-file__actions {
+    width: 100%;
+  }
+
+  .selected-file__actions .icon-button {
+    flex: 1;
+    min-height: 46px;
+  }
+
+  .button {
+    min-height: 56px;
+    font-size: 1.125rem;
+  }
+
+  .result__title {
+    font-size: 1.4375rem;
+  }
+
+  .result__description {
+    font-size: 1rem;
+  }
+
+  .bg-waves__right {
+    display: none;
+  }
+
+  .bg-waves__bottom {
+    width: 100vw;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand__banner {
+    height: 42px;
+  }
+
+  .secure-pill__text {
+    display: none;
+  }
+
+  .secure-pill {
+    padding: 9px;
+  }
+
+  .summary__row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .summary dd {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Touch devices: nothing to drag, so offer a clear tap target.
+------------------------------------------------------------------ */
+@media (hover: none) and (pointer: coarse) {
+  .dropzone__title-pointer,
+  .dropzone__or {
+    display: none;
+  }
+
+  .dropzone__title-touch {
+    display: inline;
+  }
+
+  .dropzone:hover {
+    border-color: #a9b3cd;
+    background: #f9fafc;
+  }
+
+  .dropzone:hover .dropzone__icon {
+    transform: none;
+  }
+}
