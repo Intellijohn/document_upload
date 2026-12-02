@@ -1,0 +1,21 @@
+{
+  // Cloudflare Workers static-assets deployment for the document portal.
+  // Cloudflare's build runs `npm run build`, then `npx wrangler deploy`,
+  // which uploads the Vite output in ./dist.
+  //
+  // VITE_* settings (webhook URL, storage name, ...) are baked in at build
+  // time: set them under Settings -> Build -> Variables and secrets in the
+  // Cloudflare dashboard, not in this file.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "document-upload",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": {
+    "enabled": true
+  }
+}
