@@ -40,6 +40,8 @@ export const config = Object.freeze({
   mockOutcome: String(env.VITE_MOCK_OUTCOME).toLowerCase() === 'error' ? 'error' : 'success',
 
   maxFileSizeBytes: positiveNumber(env.VITE_MAX_FILE_SIZE_MB, 10) * 1024 * 1024,
+  // How many files can be chosen for one submission. Each file is sent to n8n as its own request.
+  maxFiles: Math.floor(positiveNumber(env.VITE_MAX_FILES, 10)),
   remarksMaxLength: Math.floor(positiveNumber(env.VITE_REMARKS_MAX_LENGTH, 1000)),
 
   requestTimeoutMs: positiveNumber(env.VITE_UPLOAD_TIMEOUT_SECONDS, 120) * 1000,

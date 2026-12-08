@@ -10,7 +10,13 @@ import { config } from '../config.js';
 import { submitDocument, UploadError } from '../services/uploadService.js';
 import { validateFile, validateRemarks } from '../utils/validation.js';
 
-const INITIAL_PROGRESS = { phase: 'uploading', percent: null };
+/**
+ * Each selected file is an item:
+ *   { id, file, status, percent, error, result }
+ * status: ready | queued | uploading | processing | success | error
+ * Files are sent to n8n one request at a time, so every file gets its own
+ * confirmation and a retry only re-sends the files that failed.
+ */
 
 function ModeBanner() {
   if (config.uploadMode === 'mock') {
@@ -41,25 +47,30 @@ function ModeBanner() {
   return null;
 }
 
+const fileKey = (file) => `${file.name}|${file.size}|${file.lastModified}`;
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
 export default function UploadCard() {
-  const [file, setFile] = useState(null);
+  const [items, setItems] = useState([]);
   const [fileError, setFileError] = useState('');
-  const [isCheckingFile, setIsCheckingFile] = useState(false);
+  const [isCheckingFiles, setIsCheckingFiles] = useState(false);
 
   const [remarks, setRemarks] = useState('');
   const [remarksError, setRemarksError] = useState('');
 
   const [status, setStatus] = useState('idle'); // idle | uploading | success | error
-  const [progress, setProgress] = useState(INITIAL_PROGRESS);
+  const [current, setCurrent] = useState(null); // { index, total, name, phase, percent }
   const [uploadError, setUploadError] = useState(null);
   const [result, setResult] = useState(null);
 
   // Counter that replays a shake animation on the drop zone when a file is rejected.
   const [fileShake, setFileShake] = useState(0);
 
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const nextIdRef = useRef(0);
   const inFlightRef = useRef(false);
   const abortRef = useRef(null);
-  const validationTokenRef = useRef(0);
   const formTopRef = useRef(null);
 
   const isUploading = status === 'uploading';
@@ -67,7 +78,7 @@ export default function UploadCard() {
   // Abort any in-flight request if the component unmounts.
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  // Warn before leaving the page while a document is uploading.
+  // Warn before leaving the page while documents are uploading.
   useEffect(() => {
     if (!isUploading) return undefined;
     const handler = (event) => {
@@ -78,6 +89,9 @@ export default function UploadCard() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [isUploading]);
 
+  const updateItem = (id, patch) =>
+    setItems((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+
   const clearUploadError = () => {
     if (status === 'error') {
       setStatus('idle');
@@ -85,38 +99,54 @@ export default function UploadCard() {
     }
   };
 
-  const handleFileSelect = async (files) => {
+  const handleFilesAdd = async (files) => {
     if (inFlightRef.current) return;
     clearUploadError();
 
-    if (files.length > 1) {
-      setFile(null);
-      setFileError('Please upload one file at a time.');
-      setFileShake((n) => n + 1);
-      return;
+    const existing = new Set(itemsRef.current.map((item) => fileKey(item.file)));
+    const problems = [];
+    const accepted = [];
+    let duplicates = 0;
+    let overLimit = 0;
+
+    setIsCheckingFiles(true);
+    const checks = await Promise.all(files.map((file) => validateFile(file)));
+    setIsCheckingFiles(false);
+
+    files.forEach((file, index) => {
+      if (checks[index]) {
+        problems.push(checks[index]);
+        return;
+      }
+      const key = fileKey(file);
+      if (existing.has(key)) {
+        duplicates += 1;
+        return;
+      }
+      if (itemsRef.current.length + accepted.length >= config.maxFiles) {
+        overLimit += 1;
+        return;
+      }
+      existing.add(key);
+      accepted.push({ id: ++nextIdRef.current, file, status: 'ready', percent: null, error: null, result: null });
+    });
+
+    if (duplicates) problems.push(`${plural(duplicates, 'file')} already in the list ${duplicates === 1 ? 'was' : 'were'} skipped.`);
+    if (overLimit) {
+      problems.push(
+        `You can upload up to ${config.maxFiles} files at a time, so ${plural(overLimit, 'file')} ${
+          overLimit === 1 ? 'was' : 'were'
+        } not added.`,
+      );
     }
 
-    const candidate = files[0];
-    const token = ++validationTokenRef.current;
-    setIsCheckingFile(true);
-    const error = await validateFile(candidate);
-    if (token !== validationTokenRef.current) return; // a newer selection superseded this one
-    setIsCheckingFile(false);
-
-    if (error) {
-      setFile(null);
-      setFileError(error);
-      setFileShake((n) => n + 1);
-    } else {
-      setFile(candidate);
-      setFileError('');
-    }
+    if (accepted.length) setItems((list) => [...list, ...accepted]);
+    setFileError(problems.join(' '));
+    if (problems.length) setFileShake((n) => n + 1);
   };
 
-  const handleRemoveFile = () => {
-    validationTokenRef.current += 1;
-    setIsCheckingFile(false);
-    setFile(null);
+  const handleRemoveFile = (id) => {
+    setItems((list) => list.filter((item) => item.id !== id));
     setFileError('');
     clearUploadError();
   };
@@ -127,11 +157,24 @@ export default function UploadCard() {
     clearUploadError();
   };
 
+  const finishWithSuccess = (list) => {
+    setResult({
+      files: list.map((item) => ({
+        name: item.file.name,
+        size: item.file.size,
+        submissionId: item.result?.submissionId ?? null,
+      })),
+      demo: list.some((item) => item.result?.demo),
+      submittedAt: new Date(),
+    });
+    setStatus('success');
+  };
+
   const startUpload = useCallback(async () => {
     if (inFlightRef.current) return; // guard against double clicks / repeated submits
 
-    // Re-validate everything right before sending.
-    const fileProblem = file ? null : 'Please select a file to upload.';
+    const list = itemsRef.current;
+    const fileProblem = list.length ? null : 'Please select at least one file to upload.';
     const remarksProblem = validateRemarks(remarks);
 
     setFileError(fileProblem || '');
@@ -140,47 +183,99 @@ export default function UploadCard() {
     if (fileProblem) setFileShake((n) => n + 1);
     if (fileProblem || remarksProblem) return;
 
+    // Files already confirmed are never sent twice.
+    const toSend = list.filter((item) => item.status !== 'success');
+    if (toSend.length === 0) {
+      finishWithSuccess(list);
+      return;
+    }
+
     inFlightRef.current = true;
     const controller = new AbortController();
     abortRef.current = controller;
-
-    const submission = { file, remarks: remarks.trim() };
+    const sendIds = new Set(toSend.map((item) => item.id));
 
     setUploadError(null);
-    setProgress(INITIAL_PROGRESS);
+    setItems((all) =>
+      all.map((item) => (sendIds.has(item.id) ? { ...item, status: 'queued', percent: null, error: null } : item)),
+    );
     setStatus('uploading');
 
-    try {
-      const response = await submitDocument(submission, {
-        signal: controller.signal,
-        onProgress: (next) => {
-          if (!controller.signal.aborted) setProgress(next);
-        },
-      });
+    const failures = [];
+    const responses = new Map(); // id -> response, for files confirmed in this run
+    let cancelled = false;
 
-      setResult({
-        ...response,
-        fileName: file.name,
-        fileSize: file.size,
-        submittedAt: new Date(),
-      });
-      setStatus('success');
-    } catch (error) {
-      if (error instanceof UploadError && error.type === 'aborted') {
-        setStatus('idle');
-      } else {
-        setUploadError(
+    for (let index = 0; index < toSend.length; index += 1) {
+      const item = toSend[index];
+      if (controller.signal.aborted) {
+        cancelled = true;
+        break;
+      }
+
+      setCurrent({ index: index + 1, total: toSend.length, name: item.file.name, phase: 'uploading', percent: null });
+      updateItem(item.id, { status: 'uploading', percent: null });
+
+      try {
+        const response = await submitDocument(
+          { file: item.file, remarks: remarks.trim() },
+          {
+            signal: controller.signal,
+            onProgress: ({ phase, percent }) => {
+              if (controller.signal.aborted) return;
+              setCurrent((c) => (c ? { ...c, phase, percent } : c));
+              updateItem(item.id, { status: phase === 'processing' ? 'processing' : 'uploading', percent });
+            },
+          },
+        );
+        responses.set(item.id, response);
+        updateItem(item.id, { status: 'success', percent: null, result: response });
+      } catch (error) {
+        if (error instanceof UploadError && error.type === 'aborted') {
+          cancelled = true;
+          updateItem(item.id, { status: 'ready', percent: null });
+          break;
+        }
+        const uploadErr =
           error instanceof UploadError
             ? error
-            : new UploadError('network', 'An unexpected error occurred. Please try again.'),
-        );
-        setStatus('error');
+            : new UploadError('network', 'An unexpected error occurred. Please try again.');
+        failures.push(uploadErr);
+        updateItem(item.id, { status: 'error', percent: null, error: uploadErr });
       }
-    } finally {
-      inFlightRef.current = false;
-      abortRef.current = null;
     }
-  }, [file, remarks]);
+
+    inFlightRef.current = false;
+    abortRef.current = null;
+    setCurrent(null);
+
+    // Files still waiting after a cancel go back to "ready".
+    setItems((all) => all.map((item) => (item.status === 'queued' ? { ...item, status: 'ready' } : item)));
+
+    if (cancelled) {
+      setStatus('idle');
+      return;
+    }
+
+    if (failures.length === 0) {
+      // The list cannot change during an upload (the form is locked), so the
+      // snapshot taken at the start plus this run's responses is the final state.
+      finishWithSuccess(list.map((item) => (responses.has(item.id) ? { ...item, result: responses.get(item.id) } : item)));
+      return;
+    }
+
+    const sent = toSend.length - failures.length;
+    const first = failures[0];
+    const summary =
+      toSend.length === 1
+        ? first.message
+        : `${plural(failures.length, 'file')} of ${toSend.length} could not be uploaded${
+            sent ? ` (${sent} uploaded successfully)` : ''
+          }. ${first.message}`;
+    setUploadError(
+      new UploadError(first.type, summary, { status: first.status, details: { partial: sent > 0 } }),
+    );
+    setStatus('error');
+  }, [remarks]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -190,15 +285,14 @@ export default function UploadCard() {
   const handleCancel = () => abortRef.current?.abort();
 
   const handleReset = () => {
-    validationTokenRef.current += 1;
-    setFile(null);
+    setItems([]);
     setFileError('');
-    setIsCheckingFile(false);
+    setIsCheckingFiles(false);
     setRemarks('');
     setRemarksError('');
     setUploadError(null);
     setResult(null);
-    setProgress(INITIAL_PROGRESS);
+    setCurrent(null);
     setStatus('idle');
     requestAnimationFrame(() => formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
@@ -211,6 +305,9 @@ export default function UploadCard() {
     );
   }
 
+  const pendingCount = items.filter((item) => item.status !== 'success').length;
+  const uploadedCount = items.length - pendingCount;
+
   return (
     <section className="card" ref={formTopRef} key="form" aria-labelledby="upload-card-title">
       <div className="card__header">
@@ -221,7 +318,7 @@ export default function UploadCard() {
           <h2 className="card__title" id="upload-card-title">
             Document Submission
           </h2>
-          <p className="card__subtitle">Upload a file and provide additional information.</p>
+          <p className="card__subtitle">Upload one or more files and provide additional information.</p>
         </div>
       </div>
 
@@ -232,12 +329,13 @@ export default function UploadCard() {
           <legend className="visually-hidden">Document details</legend>
 
           <FileDropzone
-            file={file}
+            items={items}
             error={fileError}
             disabled={isUploading}
             maxFileSizeBytes={config.maxFileSizeBytes}
+            maxFiles={config.maxFiles}
             shakeSignal={fileShake}
-            onFileSelect={handleFileSelect}
+            onFilesAdd={handleFilesAdd}
             onRemove={handleRemoveFile}
           />
 
@@ -250,20 +348,30 @@ export default function UploadCard() {
           />
         </fieldset>
 
-        {isUploading && (
+        {isUploading && current && (
           <UploadProgress
-            fileName={file?.name}
-            phase={progress.phase}
-            percent={progress.percent}
+            fileName={current.total > 1 ? `File ${current.index} of ${current.total}: ${current.name}` : current.name}
+            phase={current.phase}
+            percent={current.percent}
             onCancel={handleCancel}
           />
         )}
 
         {status === 'error' && uploadError && (
-          <UploadErrorAlert error={uploadError} onRetry={startUpload} onDismiss={clearUploadError} />
+          <UploadErrorAlert
+            error={uploadError}
+            onRetry={startUpload}
+            onDismiss={clearUploadError}
+            retryLabel={uploadError.details?.partial ? 'Retry failed files' : 'Retry upload'}
+          />
         )}
 
-        <SubmitButton disabled={!file || isCheckingFile} loading={isUploading} />
+        <SubmitButton
+          disabled={items.length === 0 || isCheckingFiles}
+          loading={isUploading}
+          count={pendingCount}
+          resume={uploadedCount > 0}
+        />
       </form>
     </section>
   );

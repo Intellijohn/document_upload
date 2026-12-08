@@ -64,7 +64,7 @@ function FolderIllustration() {
 
 export default function HeroSection({ storageName }) {
   const features = [
-    { icon: CloudUpload, title: 'Simple Upload', description: 'Drag, drop or browse your file' },
+    { icon: CloudUpload, title: 'Simple Upload', description: 'Drag, drop or browse your files' },
     { icon: ShieldCheck, title: 'Safe & Secure', description: 'Your data is encrypted and protected' },
     { icon: Layers, title: 'Direct Storage', description: `Automatically saved to our ${storageName}` },
   ];
@@ -82,7 +82,7 @@ export default function HeroSection({ storageName }) {
       </svg>
 
       <p className="hero__text">
-        Upload your document and provide the necessary details. Your submission will be securely stored in our{' '}
+        Upload your documents and provide the necessary details. Your submission will be securely stored in our{' '}
         {storageName}.
       </p>
 

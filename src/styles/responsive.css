@@ -319,6 +319,31 @@
     min-height: 46px;
   }
 
+  /* In the multi-file list, rows stay on one line with a small remove button. */
+  .file-list .selected-file {
+    flex-wrap: nowrap;
+    padding: 10px 12px;
+  }
+
+  .file-list .selected-file__actions {
+    width: auto;
+  }
+
+  .file-list .selected-file__actions .icon-button {
+    flex: none;
+    min-height: 42px;
+  }
+
+  .dropzone--compact .browse-button--compact {
+    width: 100%;
+    max-width: none;
+  }
+
+  .result-files__row {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+
   .button {
     min-height: 56px;
     font-size: 1.125rem;

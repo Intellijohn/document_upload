@@ -67,12 +67,24 @@ export default function UploadSuccess({ result, onReset }) {
     headingRef.current?.focus();
   }, []);
 
-  const details = [
-    result.submissionId && { label: 'Submission ID', value: result.submissionId, mono: true, copy: true },
-    { label: 'File name', value: result.fileName },
-    { label: 'File size', value: formatFileSize(result.fileSize) },
-    { label: 'Submitted', value: formatDateTime(result.submittedAt) },
-  ].filter(Boolean);
+  const { files } = result;
+  const single = files.length === 1;
+  const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+  const hasIds = files.some((file) => file.submissionId);
+
+  const details = single
+    ? [
+        files[0].submissionId && { label: 'Submission ID', value: files[0].submissionId, mono: true, copy: true },
+        { label: 'File name', value: files[0].name },
+        { label: 'File size', value: formatFileSize(files[0].size) },
+        { label: 'Submitted', value: formatDateTime(result.submittedAt) },
+      ].filter(Boolean)
+    : [
+        { label: 'Files', value: String(files.length) },
+        { label: 'Total size', value: formatFileSize(totalSize) },
+        { label: 'Submitted', value: formatDateTime(result.submittedAt) },
+      ];
+  const afterDetails = 3 + details.length + (single ? 0 : 1);
 
   return (
     <div className="result">
@@ -86,10 +98,12 @@ export default function UploadSuccess({ result, onReset }) {
       )}
 
       <h2 className="result__title result__stagger" style={{ '--i': 1 }} ref={headingRef} tabIndex={-1}>
-        Document Submitted Successfully!
+        {single ? 'Document Submitted Successfully!' : 'Documents Submitted Successfully!'}
       </h2>
       <p className="result__description result__stagger" style={{ '--i': 2 }}>
-        Your document has been successfully submitted and stored.
+        {single
+          ? 'Your document has been successfully submitted and stored.'
+          : `All ${files.length} documents have been successfully submitted and stored.`}
       </p>
 
       <dl className="summary">
@@ -104,20 +118,40 @@ export default function UploadSuccess({ result, onReset }) {
         ))}
       </dl>
 
-      {result.submissionId && (
-        <p className="result__note result__stagger" style={{ '--i': 3 + details.length }}>
-          Please keep your submission ID for your records.
+      {!single && (
+        <ul className="result-files result__stagger" style={{ '--i': 3 + details.length }} aria-label="Uploaded files">
+          {files.map((file, index) => (
+            <li className="result-files__row" key={`${file.name}-${index}`}>
+              <Check size={16} className="result-files__check" aria-hidden="true" />
+              <span className="result-files__name" title={file.name}>
+                {file.name}
+              </span>
+              <span className="result-files__size">{formatFileSize(file.size)}</span>
+              {file.submissionId && (
+                <span className="result-files__id mono" title={`Submission ID ${file.submissionId}`}>
+                  {file.submissionId}
+                  <CopyButton value={file.submissionId} />
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {hasIds && (
+        <p className="result__note result__stagger" style={{ '--i': afterDetails }}>
+          {single ? 'Please keep your submission ID for your records.' : 'Please keep your submission IDs for your records.'}
         </p>
       )}
 
       <button
         type="button"
         className="button button--primary button--block result__stagger"
-        style={{ '--i': 4 + details.length }}
+        style={{ '--i': afterDetails + 1 }}
         onClick={onReset}
       >
         <Upload size={22} aria-hidden="true" />
-        Upload Another Document
+        Upload More Documents
       </button>
     </div>
   );

@@ -1,6 +1,13 @@
 import { Loader2, Send } from 'lucide-react';
 
-export default function SubmitButton({ disabled = false, loading = false }) {
+/**
+ * count:  files still to send (0 or 1 shows the singular label).
+ * resume: some files were already uploaded, so this sends the rest.
+ */
+export default function SubmitButton({ disabled = false, loading = false, count = 0, resume = false }) {
+  let label = count > 1 ? `Submit ${count} Documents` : 'Submit Document';
+  if (resume && count > 0) label = count > 1 ? `Upload Remaining ${count} Files` : 'Upload Remaining File';
+
   return (
     <button
       type="submit"
@@ -16,7 +23,7 @@ export default function SubmitButton({ disabled = false, loading = false }) {
       ) : (
         <>
           <Send size={22} strokeWidth={1.9} aria-hidden="true" />
-          Submit Document
+          {label}
         </>
       )}
     </button>

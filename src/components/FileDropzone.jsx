@@ -1,19 +1,20 @@
 import { useRef, useState } from 'react';
-import { AlertCircle, CloudUpload, FileText, FolderOpen, Layers } from 'lucide-react';
+import { AlertCircle, CloudUpload, Files, FileText, FolderOpen, Layers, Plus } from 'lucide-react';
 import SelectedFile from './SelectedFile.jsx';
 import { formatFileSize } from '../utils/format.js';
 import useShake from '../hooks/useShake.js';
 
 /**
- * Drag-and-drop / browse file picker. Shows the empty drop area, or the
- * selected file card (which can also receive a dropped replacement file).
+ * Drag-and-drop / browse picker for one or more files. Shows the empty drop
+ * area, or the list of chosen files with a smaller "add more" drop area.
  */
 export default function FileDropzone({
-  file,
+  items,
   error,
   disabled = false,
   maxFileSizeBytes,
-  onFileSelect,
+  maxFiles,
+  onFilesAdd,
   onRemove,
   inputId = 'document-file',
   shakeSignal,
@@ -25,13 +26,16 @@ export default function FileDropzone({
   const errorId = `${inputId}-error`;
   const hintId = `${inputId}-hint`;
 
+  const hasItems = items.length > 0;
+  const canAddMore = items.length < maxFiles;
+
   const openPicker = () => {
-    if (!disabled) inputRef.current?.click();
+    if (!disabled && canAddMore) inputRef.current?.click();
   };
 
   const handleFiles = (fileList) => {
     if (!fileList || fileList.length === 0) return;
-    onFileSelect(Array.from(fileList));
+    onFilesAdd(Array.from(fileList));
   };
 
   const handleInputChange = (event) => {
@@ -69,16 +73,32 @@ export default function FileDropzone({
         },
       };
 
+  const browseButtonProps = {
+    type: 'button',
+    disabled: disabled || !canAddMore,
+    'aria-describedby': error ? `${hintId} ${errorId}` : hintId,
+    onClick: (event) => {
+      event.stopPropagation();
+      openPicker();
+    },
+  };
+
   return (
     <div className="field">
       <span className="field__label" id={`${inputId}-label`}>
-        Document <span className="field__required" aria-hidden="true">*</span>
+        Documents <span className="field__required" aria-hidden="true">*</span>
+        {hasItems && (
+          <span className="field__count">
+            {items.length} of {maxFiles}
+          </span>
+        )}
       </span>
 
       <input
         ref={inputRef}
         id={inputId}
         type="file"
+        multiple
         className="visually-hidden"
         tabIndex={-1}
         aria-hidden="true"
@@ -86,12 +106,42 @@ export default function FileDropzone({
         onChange={handleInputChange}
       />
 
-      {file ? (
-        <div className={`dropzone-replace ${isDragging ? 'is-dragging' : ''}`} {...dragHandlers}>
-          <SelectedFile file={file} disabled={disabled} onChange={openPicker} onRemove={onRemove} />
+      {hasItems ? (
+        <div className={`file-list-zone ${isDragging ? 'is-dragging' : ''}`} {...dragHandlers}>
+          <ul className="file-list" aria-label="Selected files">
+            {items.map((item) => (
+              <li key={item.id}>
+                <SelectedFile item={item} disabled={disabled} onRemove={() => onRemove(item.id)} />
+              </li>
+            ))}
+          </ul>
+
+          {canAddMore ? (
+            <div
+              ref={shakeRef}
+              className={['dropzone dropzone--compact', error && 'has-error', disabled && 'is-disabled']
+                .filter(Boolean)
+                .join(' ')}
+              onClick={openPicker}
+            >
+              <button className="browse-button browse-button--compact" {...browseButtonProps}>
+                <Plus size={18} strokeWidth={2} aria-hidden="true" />
+                Add more files
+              </button>
+              <span className="dropzone__compact-hint" id={hintId}>
+                <span className="dropzone__title-pointer">or drag them here &middot; </span>
+                up to {maxFiles} files, {formatFileSize(maxFileSizeBytes)} each
+              </span>
+            </div>
+          ) : (
+            <p className="file-list__limit" id={hintId} ref={shakeRef}>
+              You have added the maximum of {maxFiles} files. Remove one to add another.
+            </p>
+          )}
+
           {isDragging && (
             <div className="dropzone-replace__overlay" aria-hidden="true">
-              Drop to replace file
+              {canAddMore ? 'Drop to add files' : `Maximum of ${maxFiles} files reached`}
             </div>
           )}
         </div>
@@ -109,11 +159,11 @@ export default function FileDropzone({
 
           <p className="dropzone__title">
             {isDragging ? (
-              'Release to add your file'
+              'Release to add your files'
             ) : (
               <>
-                <span className="dropzone__title-pointer">Drag and drop your file here</span>
-                <span className="dropzone__title-touch">Choose a file to upload</span>
+                <span className="dropzone__title-pointer">Drag and drop your files here</span>
+                <span className="dropzone__title-touch">Choose files to upload</span>
               </>
             )}
           </p>
@@ -121,16 +171,7 @@ export default function FileDropzone({
             or
           </p>
 
-          <button
-            type="button"
-            className="browse-button"
-            disabled={disabled}
-            aria-describedby={error ? `${hintId} ${errorId}` : hintId}
-            onClick={(event) => {
-              event.stopPropagation();
-              openPicker();
-            }}
-          >
+          <button className="browse-button" {...browseButtonProps}>
             <FolderOpen size={20} strokeWidth={1.9} aria-hidden="true" />
             Browse Files
           </button>
@@ -142,8 +183,13 @@ export default function FileDropzone({
             </span>
             <span className="dropzone__meta-divider" aria-hidden="true" />
             <span className="meta-chip">
+              <Files size={16} aria-hidden="true" />
+              Up to {maxFiles} files
+            </span>
+            <span className="dropzone__meta-divider" aria-hidden="true" />
+            <span className="meta-chip">
               <Layers size={16} aria-hidden="true" />
-              Maximum size: {formatFileSize(maxFileSizeBytes)}
+              Maximum size: {formatFileSize(maxFileSizeBytes)} each
             </span>
           </div>
         </div>

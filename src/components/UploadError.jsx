@@ -10,7 +10,7 @@ const TITLES = {
   workflow: 'Document could not be stored',
 };
 
-export default function UploadError({ error, onRetry, onDismiss }) {
+export default function UploadError({ error, onRetry, onDismiss, retryLabel = 'Retry upload' }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -25,12 +25,16 @@ export default function UploadError({ error, onRetry, onDismiss }) {
       <div className="alert__body">
         <p className="alert__title">{title}</p>
         <p className="alert__message">{error.message}</p>
-        <p className="alert__message alert__message--muted">Your file and details have been kept.</p>
+        <p className="alert__message alert__message--muted">
+          {error.details?.partial
+            ? 'Files marked "Uploaded" are saved and will not be sent again.'
+            : 'Your files and details have been kept.'}
+        </p>
         <div className="alert__actions">
           {error.retryable !== false && onRetry && (
             <button type="button" className="button button--secondary button--small" onClick={onRetry}>
               <RotateCcw size={16} aria-hidden="true" />
-              Retry upload
+              {retryLabel}
             </button>
           )}
           {onDismiss && (

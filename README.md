@@ -61,7 +61,8 @@ Only `VITE_`-prefixed variables are exposed to the browser, so **never put secre
 | `VITE_N8N_WEBHOOK_URL` | *(empty)* | Production URL of the n8n Webhook node. |
 | `VITE_MOCK_MODE` | `false` | `true` = clearly labelled demo; nothing is uploaded. |
 | `VITE_MOCK_OUTCOME` | `success` | Demo result to preview: `success` or `error`. |
-| `VITE_MAX_FILE_SIZE_MB` | `10` | Maximum file size. |
+| `VITE_MAX_FILE_SIZE_MB` | `10` | Maximum size of each file. |
+| `VITE_MAX_FILES` | `10` | Maximum number of files in one submission. |
 | `VITE_REMARKS_MAX_LENGTH` | `1000` | Maximum remarks length. |
 | `VITE_UPLOAD_TIMEOUT_SECONDS` | `120` | How long to wait for n8n before showing a timeout error. |
 | `VITE_COMPANY_NAME` | `Syriac CPA` | Company name (used in the banner's alt text). |
@@ -83,7 +84,8 @@ Only `VITE_`-prefixed variables are exposed to the browser, so **never put secre
 
 ### Request
 
-`POST {VITE_N8N_WEBHOOK_URL}` with `multipart/form-data`:
+`POST {VITE_N8N_WEBHOOK_URL}` with `multipart/form-data`, **one request per file**. When a customer submits
+several files, the portal sends them one after another, each with the same remarks:
 
 | Field | Content |
 | --- | --- |
@@ -161,18 +163,24 @@ credentials inside n8n only. They must never appear in this project or its `.env
   palette sampled from the company banner (see *Brand colours* below).
 - Two-column layout: branding, features and illustration on the
   left, the submission card on the right; stacks into one column on tablets and phones.
-- Drag-and-drop or a **Browse Files** button to select a file of any type ("Choose a file to upload" on touch devices).
-- Validation of empty files, size limit,
-  multiple files and remarks length.
-- Selected-file card with an icon, colour and extension badge for the file type (PDF, Word, Excel,
-  PowerPoint, image, archive, video, audio, code, other), name, size, **Change** and **Remove**. You can also drop a
-  new file onto the card to replace it.
+- Drag-and-drop or a **Browse Files** button to select **one or more files** of any type ("Choose files to
+  upload" on touch devices), up to `VITE_MAX_FILES` per submission. **Add more files** (or another drop) adds to the
+  list.
+- Validation of empty files, per-file size limit, duplicates, the file-count limit and remarks length. Valid files
+  are added even when others in the same selection are rejected, with a message saying what was skipped.
+- A list of selected files, each with an icon, colour and extension badge for the file type (PDF, Word, Excel,
+  PowerPoint, image, archive, video, audio, code, other), name, size, its own status and a **Remove** button.
+- **One request per file.** Files are sent to the webhook one after another, each as its own
+  `multipart/form-data` POST with `file` and the shared `remarks`, so the n8n workflow handles one file per run.
+  Each file shows *Waiting*, *Uploading n%*, *Saving*, *Uploaded* or *Not uploaded*.
+- If some files fail, the ones already uploaded stay marked *Uploaded* and are never sent again;
+  **Retry failed files** sends only the rest.
 - Upload button disabled until a valid file is selected; repeated submissions are blocked.
 - **Real** upload progress percentage when the browser can measure it, then an indeterminate
   "Processing your submission..." state while n8n stores the file. No percentages are invented.
-- Cancel upload, plus a warning if the page is closed mid-upload.
-- Success screen with submission ID (with a copy button), file name, size and timestamp, and
-  **Upload Another Document** to reset the form.
+- Cancel upload (stops the current file and any still waiting), plus a warning if the page is closed mid-upload.
+- Success screen with the list of uploaded files (sizes, submission IDs with copy buttons when n8n returns them),
+  total size and timestamp, and **Upload More Documents** to reset the form.
 - Accessible: labelled fields, keyboard-operable drop zone, `aria-live` status updates, focus
   moved to errors and results, reduced-motion support, 16px inputs to avoid iOS zoom.
 - Responsive from 320px phones to desktop without horizontal scrolling.
